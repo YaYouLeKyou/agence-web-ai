@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agence Web IA - Mode Haute Fidélité</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
+    <style>
+        :root { 
+            --primary: #4f46e5; --secondary: #06b6d4; --designer: #8b5cf6; --copywriter: #ec4899; --dev: #10b981;
+            --bg: #f8fafc; --card: #ffffff; --text: #0f172a; --border: #e2e8f0; 
+        }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background-color: var(--bg); color: var(--text); max-width: 1400px; margin: 40px auto; padding: 0 20px; }
+        .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 24px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
+        h2 { margin-top: 0; color: var(--primary); display: flex; align-items: center; gap: 10px; }
+        .grid-agence { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 15px; margin-top: 20px; }
+        
+        /* Boîtes des différents métiers */
+        .ia-box { border-top: 4px solid var(--primary); padding: 15px; background: #fafafa; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.02); display: flex; flex-direction: column; }
+        .ia-box.chef { border-top-color: var(--primary); }
+        .ia-box.architecte { border-top-color: var(--secondary); }
+        .ia-box.design { border-top-color: var(--designer); }
+        .ia-box.writer { border-top-color: var(--copywriter); }
+        .ia-box.dev { border-top-color: var(--dev); }
+        
+        label { display: block; font-weight: 700; margin-bottom: 6px; font-size: 0.95rem; }
+        .role-title { font-size: 0.8rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; font-weight: bold; }
+        
+        select, textarea, input[type="file"] { width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 6px; box-sizing: border-box; font-size: 0.9rem; }
+        textarea.prompt-input { height: 70px; background: #fff; margin-bottom: 10px; font-family: inherit; }
+        textarea.output-block { height: 160px; background: #1e293b; color: #f8fafc; font-family: 'Courier New', monospace; font-size: 0.85rem; line-height: 1.4; resize: vertical; }
+        
+        /* Boutons */
+        button.action-btn { width: 100%; padding: 10px; color: white; border: none; border-radius: 6px; font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: background 0.2s; margin-bottom: 10px; }
+        .chef button { background-color: var(--primary); }
+        .architecte button { background-color: var(--secondary); }
+        .design button { background-color: var(--designer); }
+        .writer button { background-color: var(--copywriter); }
+        .dev button { background-color: var(--dev); }
+        button:disabled { background-color: #cbd5e1 !important; cursor: not-allowed; }
+        
+        .global-config { background: #f1f5f9; padding: 20px; border-radius: 8px; margin-bottom: 25px; display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-end; }
+        .status-box { display: none; background-color: #fef3c7; border-left: 4px solid #d97706; color: #92400e; padding: 12px; border-radius: 6px; margin-bottom: 20px; font-weight: 600; }
+        
+        .preview-container { margin-top: 30px; border-top: 2px dashed var(--border); padding-top: 20px; }
+        .live-preview { width: 100%; height: 600px; background: white; border: 2px solid #cbd5e1; border-radius: 8px; margin-top: 10px; }
+        .refresh-btn { background: #e2e8f0; color: #475569; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h2>🏢 Agence Web IA Haute Fidélité (UI/UX & Persistance Intégrale)</h2>
+        <p style="color: #64748b; margin-top: -10px;">Vos documents d'origine et votre texte intégral restent préservés et transmis de bout en bout du pipeline.</p>
+
+        <div class="global-config">
+            <div style="flex: 2; min-width: 250px;">
+                <label for="clientBrief">📝 Brief de départ ou instructions spécifiques :</label>
+                <textarea id="clientBrief" style="height: 40px;" placeholder="Ex: Crée un site vitrine haut de gamme à partir de mon menu ci-joint. Garde l'intégralité des plats et des prix."></textarea>
+            </div>
+            <div style="flex: 1; min-width: 200px;">
+                <label for="fileInput">📁 Importer ton Document Source :</label>
+                <input type="file" id="fileInput" accept=".pdf, .txt, .json">
+            </div>
+            <div style="flex: 1; min-width: 200px;">
+                <label for="modelExtract">🔍 IA d'extraction du document :</label>
+                <select id="modelExtract"><option value="">Chargement...</option></select>
+            </div>
+            <div>
+                <button type="button" class="refresh-btn" onclick="chargerLesModeles()">🔄 Actualiser l'équipe</button>
+            </div>
+        </div>
+
+        <div id="statusBox" class="status-box">⏳ <span id="statusText">L'agence attend vos instructions...</span></div>
+
+        <div class="grid-agence">
+            
+            <div class="ia-box chef">
+                <div class="role-title">Poste 1 — Cadrage</div>
+                <label>👔 Chef de Projet</label>
+                <select id="model1" style="margin-bottom: 8px;"><option value="">Chargement...</option></select>
+                <textarea id="prompt1" class="prompt-input">Analyse la demande et prépare le projet. Rédige une synthèse de cadrage. Attention : Ne résume JAMAIS les données brutes. Extrais-les fidèlement et liste-les intégralement. Produis UNIQUEMENT le texte du livrable brut de cadrage, sans introduction ni conclusion.</textarea>
+                <button id="btn1" class="action-btn" onclick="lancerChefDeProjet()">1. Lancer l'Analyse</button>
+                <label>Cahier des charges & Données brutes :</label>
+                <textarea id="out1" class="output-block" placeholder="La synthèse de l'IA 1 s'affichera ici..."></textarea>
+            </div>
+
+            <div class="ia-box architecte">
+                <div class="role-title">Poste 2 — Structure</div>
+                <label>📐 Architecte UX</label>
+                <select id="model2" style="margin-bottom: 8px;"><option value="">Chargement...</option></select>
+                <textarea id="prompt2" class="prompt-input">Conçois une structure fluide et ergonomique. Prévois l'emplacement de chaque élément de façon logique. Ne mets pas de côté de données ou section du document d'origine. Rédige uniquement le plan structurel sous forme de texte brut descriptif, sans aucune introduction ni conclusion.</textarea>
+                <button id="btn2" class="action-btn" onclick="lancerArchitecte()" disabled>2. Concevoir la Structure</button>
+                <label>Plan de Structure du Site (Livrable 1) :</label>
+                <textarea id="out2" class="output-block" placeholder="L'architecture s'affichera ici..."></textarea>
+            </div>
+
+            <div class="ia-box design">
+                <div class="role-title">Poste 3 — Identité Visuelle</div>
+                <label>🎨 UI Designer / DA</label>
+                <select id="model3" style="margin-bottom: 8px;"><option value="">Chargement...</option></select>
+                <textarea id="prompt3" class="prompt-input">Définis une charte graphique somptueuse et ultra-moderne (Palette, Google Fonts, effets de survol, animations, arrondis). Écris les directives stylistiques et CSS précises pour le développeur. Rédige uniquement le contenu technique et stylistique de la charte graphique, sans introduction ni conclusion.</textarea>
+                <button id="btn3" class="action-btn" onclick="lancerDesigner()" disabled>3. Créer le Design UI</button>
+                <label>Spécifications Graphiques / CSS (Livrable 2) :</label>
+                <textarea id="out3" class="output-block" placeholder="Le concept design s'affichera ici..."></textarea>
+            </div>
+
+            <div class="ia-box writer">
+                <div class="role-title">Poste 4 — Contenu Éditorial</div>
+                <label>✍️ Concepteur-Rédacteur</label>
+                <select id="model4" style="margin-bottom: 8px;"><option value="">Chargement...</option></select>
+                <textarea id="prompt4" class="prompt-input">Rédige l'intégralité du contenu éditorial final et marketing (slogans percutants, textes des rubriques). Règle stricte : incorpore l'INTÉGRALITÉ exacte du texte brut original. Rédige uniquement les textes du site, sans introductions marketing d'accompagnement.</textarea>
+                <button id="btn4" class="action-btn" onclick="lancerCopywriter()" disabled>4. Enrichir les Textes</button>
+                <label>Textes Complets Intégraux (Livrable 3) :</label>
+                <textarea id="out4" class="output-block" placeholder="Les textes rédigés s'afficheront ici..."></textarea>
+            </div>
+
+            <div class="ia-box dev">
+                <div class="role-title">Poste 5 — Intégration</div>
+                <label>💻 Développeur Front-End</label>
+                <select id="model5" style="margin-bottom: 8px;"><option value="">Chargement...</option></select>
+                <textarea id="prompt5" class="prompt-input">Tu es un intégrateur web expert. Code le site vitrine complet dans un fichier HTML unique de haute fidélité visuelle. Intègre le CSS dans une balise &lt;style&gt; interne et ajoute du JavaScript si nécessaire. Écris UNIQUEMENT le code HTML brut de bout en bout, sans explications, sans bla-bla et sans balises de code Markdown (pas de ```html ou ```).</textarea>
+                <button id="btn5" class="action-btn" onclick="lancerDeveloppeur()" disabled>5. Coder et Déployer le Site</button>
+                <label>Code Source HTML5 Final :</label>
+                <textarea id="out5" class="output-block" placeholder="Le code HTML final s'affichera ici..."></textarea>
+            </div>
+
+        </div>
+
+        <div class="preview-container">
+            <h3>🌐 Déploiement en Temps Réel (Rendu Haute Fidélité) :</h3>
+            <iframe id="sitePreview" class="live-preview" sandbox="allow-scripts"></iframe>
+        </div>
+    </div>
+
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js';
+        document.addEventListener("DOMContentLoaded", chargerLesModeles);
+
+        // Variable globale servant de "Mémoire Centrale Infinie" pour éviter l'effet téléphone arabe
+        let memoireTexteOriginal = "";
+
+        async function chargerLesModeles() {
+            const idList = ["modelExtract", "model1", "model2", "model3", "model4", "model5"];
+            const selects = idList.map(id => document.getElementById(id));
+            try {
+                const response = await fetch("http://localhost:11434/api/tags");
+                if (!response.ok) throw new Error();
+                const data = await response.json();
+                selects.forEach(s => {
+                    s.innerHTML = "";
+                    if (data.models.length === 0) {
+                        s.innerHTML = '<option value="">Aucun modèle local</option>';
+                    } else {
+                        data.models.forEach(m => {
+                            const sizeGb = (m.size / (1024 * 1024 * 1024)).toFixed(1);
+                            s.innerHTML += `<option value="${m.name}">${m.name} (${sizeGb}G)</option>`;
+                        });
+                    }
+                });
+            } catch (err) {
+                selects.forEach(s => s.innerHTML = '<option value="">❌ Ollama déconnecté</option>');
+            }
+        }
+
+        async function appelerMembreAgence(modele, prompt, outputComponent, txtStatus, statusMessage) {
+            txtStatus.innerText = statusMessage;
+            outputComponent.value = "";
+
+            const response = await fetch('http://localhost:11434/api/generate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ model: modele, prompt: prompt, stream: true, keep_alive: "1h", options: { numa: true } })
+            });
+
+            if (!response.ok) throw new Error(`Erreur de l'agent`);
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder();
+            let texteCumule = "";
+            let buffer = ""; // Pour gérer les lignes JSON tronquées lors du stream
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                
+                buffer += decoder.decode(value, { stream: true });
+                const lines = buffer.split('\n');
+                
+                // On garde le dernier élément s'il n'est pas terminé (pas de \n à la fin)
+                buffer = lines.pop(); 
+
+                for (const line of lines) {
+                    if (line.trim() !== '') {
+                        try {
+                            const parsed = JSON.parse(line);
+                            texteCumule += parsed.response;
+                            outputComponent.value = texteCumule;
+                            // Scroll automatique vers le bas pour suivre le stream
+                            outputComponent.scrollTop = outputComponent.scrollHeight; 
+                        } catch (e) {
+                            // Erreur de parsing ignorée en attendant le prochain chunk complet
+                        }
+                    }
+                }
+            }
+            return texteCumule;
+        }
+
+        async function extraireTextePDF(file) {
+            const arrayBuffer = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            let t = "";
+            for (let i = 1; i <= pdf.numPages; i++) {
+                const p = await pdf.getPage(i); const c = await p.getTextContent();
+                t += c.items.map(item => item.str).join(" ") + "\n";
+            }
+            return t;
+        }
+        
+        function lireTexte(file) { 
+            return new Promise(r => { const rd = new FileReader(); rd.onload = (e) => r(e.target.result); rd.readAsText(file); }); 
+        }
+
+        // ================= FLUX DE PRODUCTION AGENT PAR AGENT =================
+
+        // 1. LE CHEF DE PROJET
+        async function lancerChefDeProjet() {
+            const brief = document.getElementById("clientBrief").value;
+            const fileInput = document.getElementById("fileInput");
+            const out1 = document.getElementById("out1");
+            const txtStatus = document.getElementById("statusText");
+            document.getElementById("statusBox").style.display = "block";
+
+            if(!brief.trim() && fileInput.files.length === 0) return alert("Remplis le brief ou dépose un document !");
+            document.getElementById("btn1").disabled = true;
+
+            try {
+                let docText = "";
+                let extraitsIA = "";
+
+                if (fileInput.files.length > 0) {
+                    txtStatus.innerText = "Lecture et numérisation des documents originaux...";
+                    const f = fileInput.files[0];
+                    docText = (f.type === "application/pdf") ? await extraireTextePDF(f) : await lireTexte(f);
+                    
+                    const modelExtractVal = document.getElementById("modelExtract").value;
+                    if (modelExtractVal && modelExtractVal !== "") {
+                        txtStatus.innerText = "🔍 L'IA d'extraction analyse et extrait les données du document...";
+                        const promptExtraction = `Tu es un expert en analyse documentaire. Analyse le document brut suivant et extrais-en l'intégralité des informations, données, prix, et textes de manière extrêmement fidèle, structurée et exhaustive. Règle absolue : Ne résume rien, n'invente rien, et ne formule aucune phrase de salutation, d'explication ou d'accompagnement. Produis UNIQUEMENT le texte extrait structuré brut :\n\n"""\n${docText}\n"""`;
+                        
+                        // Utilisation d'un élément textarea fantôme pour réceptionner le stream d'extraction
+                        const dummyTextArea = document.createElement("textarea");
+                        extraitsIA = await appelerMembreAgence(modelExtractVal, promptExtraction, dummyTextArea, txtStatus, "🤖 L'IA extrait les données du document source...");
+                    } else {
+                        extraitsIA = docText;
+                    }
+                }
+
+                // Sauvegarde définitive dans la mémoire centrale
+                memoireTexteOriginal = `Brief Client : ${brief}\n\n--- DONNÉES EXTRAITES DU DOCUMENT SOURCE CLIENT ---\n${extraitsIA}`;
+
+                const promptFinal = `Tu es le Chef de Projet de l'agence. Voici le dossier source complet de ton client :\n"""\n${memoireTexteOriginal}\n"""\n\nInstruction : ${document.getElementById("prompt1").value}\n\nRègle : Ne fais aucune phrase de transition ou d'introduction. Ne dis pas "Voici mon cadrage". Produis uniquement le document de cadrage.`;
+                await appelerMembreAgence(document.getElementById("model1").value, promptFinal, out1, txtStatus, "👔 Le Chef de Projet cadre les besoins et verrouille le texte intégral...");
+                
+                txtStatus.innerText = "Cahier des charges établi. Vérifie que toutes les données brutes sont présentes, puis lance l'Architecte UX.";
+                document.getElementById("btn2").disabled = false;
+            } catch (e) { txtStatus.innerText = "Erreur Étape 1."; } 
+            finally { document.getElementById("btn1").disabled = false; }
+        }
+
+        // 2. L'ARCHITECTE UX
+        async function lancerArchitecte() {
+            const cahierDesCharges = document.getElementById("out1").value;
+            const out2 = document.getElementById("out2");
+            const txtStatus = document.getElementById("statusText");
+            document.getElementById("btn2").disabled = true;
+
+            try {
+                const promptFinal = `Tu es l'Architecte UX de l'agence. Tu dois structurer le plan détaillé du site vitrine en te basant sur le cadrage du Chef de Projet.
+                
+CONTEXTE ORIGINAL DU CLIENT :
+${memoireTexteOriginal}
+
+[FICHIER REÇU] - CAHIER DES CHARGES DU CHEF DE PROJET :
+${cahierDesCharges}
+
+Instruction de travail : ${document.getElementById("prompt2").value}
+
+Règle stricte : Ne fais aucune phrase de politesse ou d'introduction du type "Voici la structure". Reste strictement focalisé sur la production du plan de structure technique sous forme de texte brut descriptif.`;
+                await appelerMembreAgence(document.getElementById("model2").value, promptFinal, out2, txtStatus, "📐 L'Architecte UX élabore le plan de structure...");
+                
+                txtStatus.innerText = "Structure prête. Tu peux maintenant donner le feu vert à ton Directeur Artistique (Étape 3) pour imaginer le design.";
+                document.getElementById("btn3").disabled = false;
+            } catch (e) { txtStatus.innerText = "Erreur Étape 2."; }
+            finally { document.getElementById("btn2").disabled = false; }
+        }
+
+        // 3. LE DIRECTEUR ARTISTIQUE (DESIGNER)
+        async function lancerDesigner() {
+            const cahierDesCharges = document.getElementById("out1").value;
+            const structure = document.getElementById("out2").value;
+            const out3 = document.getElementById("out3");
+            const txtStatus = document.getElementById("statusText");
+            document.getElementById("btn3").disabled = true;
+
+            try {
+                const promptFinal = `Tu es le Directeur Artistique et UI Designer star de l'agence. Ton rôle est de concevoir une identité graphique sublime, moderne, luxueuse et ultra-esthétique. Utilise le cadrage de projet et la structure établie comme base.
+                
+[FICHIER REÇU 1] - CAHIER DES CHARGES DU CHEF DE PROJET :
+${cahierDesCharges}
+
+[FICHIER REÇU 2] - STRUCTURE DU SITE (Élaborée par l'Architecte UX) :
+${structure}
+
+Instruction créative : ${document.getElementById("prompt3").value}
+
+Règle stricte : Ne fais aucune phrase de politesse ou d'explication textuelle du type "Voici mes directives de design". Produis uniquement et directement la charte graphique et ses directives CSS techniques détaillées de manière brute.`;
+                await appelerMembreAgence(document.getElementById("model3").value, promptFinal, out3, txtStatus, "🎨 Le UI Designer conçoit une identité graphique unique et originale...");
+                
+                txtStatus.innerText = "Identité visuelle créée ! Lance le Rédacteur (Étape 4) pour fusionner le texte brut et le ton marketing.";
+                document.getElementById("btn4").disabled = false;
+            } catch (e) { txtStatus.innerText = "Erreur Étape 3."; }
+            finally { document.getElementById("btn3").disabled = false; }
+        }
+
+        // 4. LE COPYWRITER
+        async function lancerCopywriter() {
+            const cahierDesCharges = document.getElementById("out1").value;
+            const plan = document.getElementById("out2").value;
+            const out4 = document.getElementById("out4");
+            const txtStatus = document.getElementById("statusText");
+            document.getElementById("btn4").disabled = true;
+
+            try {
+                const promptFinal = `Tu es le Concepteur-Rédacteur (Copywriter). Tu devez rédiger tout le contenu éditorial final en respectant le cadrage du projet et le plan de structure.
+                
+⚠️ EXIGENCE CRITIQUE DE PERSISTANCE INTERGALE : 
+Tu dois obligatoirement reprendre TOUTES les données textuelles brutes issues du document initial du client (les éléments textuels, prix, plats, libellés exacts) et les placer proprement dans les sections correspondantes. Tu n'as pas le droit d'en oublier ou de résumer par paresse.
+
+TEXTE SOURCE INITIAL INALTÉRABLE DU CLIENT :
+${memoireTexteOriginal}
+
+[FICHIER REÇU 1] - CAHIER DES CHARGES DU CHEF DE PROJET :
+${cahierDesCharges}
+
+[FICHIER REÇU 2] - STRUCTURE TECHNIQUE CONVENUE (Par l'Architecte UX) :
+${plan}
+
+Instruction de travail : ${document.getElementById("prompt4").value}
+
+Règle stricte : Ne fais aucune phrase de transition ou d'explication commerciale du style "Voici mes propositions de slogan". Produis directement et uniquement le texte éditorial brut final qui sera directement injecté sur le site par le développeur.`;
+                await appelerMembreAgence(document.getElementById("model4").value, promptFinal, out4, txtStatus, "✍️ Le Rédacteur fusionne ton texte original avec sa plume marketing...");
+                
+                txtStatus.innerText = "Textes complets générés. Tout est prêt pour le développement final (Étape 5).";
+                document.getElementById("btn5").disabled = false;
+            } catch (e) { txtStatus.innerText = "Erreur Étape 4."; }
+            finally { document.getElementById("btn4").disabled = false; }
+        }
+
+        // 5. LE DÉVELOPPEUR
+        async function lancerDeveloppeur() {
+            const cadrageChef = document.getElementById("out1").value;
+            const planArchitecte = document.getElementById("out2").value;
+            const charteGraphique = document.getElementById("out3").value;
+            const textesFinaux = document.getElementById("out4").value;
+            const out5 = document.getElementById("out5");
+            const txtStatus = document.getElementById("statusText");
+            document.getElementById("btn5").disabled = true;
+
+            try {
+                const promptFinal = `Tu es l'ingénieur Front-End de l'agence. Tu dois assembler et coder le site vitrine final en te basant exclusivement sur les 4 fichiers produits par tes collaborateurs en amont.
+                
+[FICHIER 1 / CADRAGE] SYNTHÈSE DU CHEF DE PROJET :
+${cadrageChef}
+
+[FICHIER 2 / STRUCTURE] PLAN DE L'ARCHITECTE UX :
+${planArchitecte}
+
+[FICHIER 3 / DESIGN] CHARTE ET DIRECTIVES DE DESIGN DU UI DESIGNER :
+${charteGraphique}
+
+[FICHIER 4 / CONTENU] TEXTES COMPLETS ET INTÉGRAUX DU COPYWRITER :
+${textesFinaux}
+
+Instruction de développement : ${document.getElementById("prompt5").value}
+
+Règle absolue : Code directement et uniquement le code HTML5 brut (incluant tout le CSS dans un bloc <style> et le JS nécessaire). 
+Ne mets absolument aucun texte en dehors du code (pas de phrases explicatives du genre "Voici le code de votre site"). 
+N'inclus aucune balise de code Markdown (ne commence pas par \`\`\`html et ne termine pas par \`\`\`). Rends directement le code source brut, propre et exécutable.`;
+
+                const codeBrut = await appelerMembreAgence(document.getElementById("model5").value, promptFinal, out5, txtStatus, "💻 Le Développeur intègre les maquettes graphiques et le texte intégral...");
+                
+                // Nettoyage robuste de sécurité des blocs de code Markdown (```html ... ``` ou ```) si l'IA en a quand même généré
+                const codePropre = codeBrut.replace(/```html([\s\S]*?)```/g, '$1').replace(/```([\s\S]*?)```/g, '$1').replace(/```/g, '').trim();
+                out5.value = codePropre;
+
+                // Injection live
+                document.getElementById("sitePreview").srcdoc = codePropre;
+
+                // Téléchargement du fichier
+                const blob = new Blob([codePropre], { type: 'text/html;charset=utf-8' });
+                const lien = document.createElement('a'); lien.href = URL.createObjectURL(blob); lien.download = "site_haute_fidelite.html";
+                document.body.appendChild(lien); lien.click(); document.body.removeChild(lien);
+
+                txtStatus.innerText = "🏆 Succès ! Le site respecte scrupuleusement vos données initiales, possède un design haut de gamme et a été téléchargé !";
+            } catch (e) { txtStatus.innerText = "Erreur à l'intégration finale."; }
+            finally { document.getElementById("btn5").disabled = false; }
+        }
+    </script>
+</body>
+</html>
